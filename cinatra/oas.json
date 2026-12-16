@@ -252,6 +252,7 @@
             "mediaUrl"
           ],
           "hidden": [
+            "title",
             "description",
             "kind"
           ]
@@ -374,7 +375,7 @@
               "extension": "@cinatra-ai/text-artifact",
               "contentFrom": "transcript",
               "declaredMime": "text/plain",
-              "titleFrom": "title",
+              "titleFrom": "mediaUrl",
               "objectTypeId": "@cinatra-ai/text-artifact:artifact"
             }
           }
