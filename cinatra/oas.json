@@ -329,8 +329,9 @@
         "cinatra": {
           "riskClass": "read_only",
           "requiresApproval": false,
+          "tools": [],
           "packageName": "@cinatra-ai/media-transcript-agent",
-          "description": "Single ApiNode \u2192 /api/llm-bridge. Branching (YouTube URL-as-text vs file upload) happens in the bridge. The cinatra_llm block is injected by the oas-compiler (injectCinatraLlmIntoApiNodes) at compile time. The hidden StartNode inputs `title`/`description`/`kind` carry `default: \"\"` so callers can dispatch with only `mediaUrl`. The bridge schema still normalizes empty/null to undefined for the Zod media kind enum \u2014 defaults guarantee the value flows; bridge normalization handles the empty-string semantic. Strict `start_conversation(inputs=...)` validation requires defaults because the dispatcher passes StartNode inputs explicitly, while undefined StartNode inputs render to empty strings through Jinja."
+          "description": "Single ApiNode \u2192 /api/llm-bridge. Branching (YouTube URL-as-text vs file upload) happens in the bridge. The cinatra_llm block is injected by the oas-compiler (injectCinatraLlmIntoApiNodes) at compile time. The hidden StartNode inputs `title`/`description`/`kind` carry `default: \"\"` so callers can dispatch with only `mediaUrl`. The bridge schema still normalizes empty/null to undefined for the Zod media kind enum \u2014 defaults guarantee the value flows; bridge normalization handles the empty-string semantic. Strict `start_conversation(inputs=...)` validation requires defaults because the dispatcher passes StartNode inputs explicitly, while undefined StartNode inputs render to empty strings through Jinja. metadata.cinatra.tools is an empty list: the step is offered no tool at all, because it only transcribes the media the bridge delivers to the model."
         }
       }
     },
