@@ -57,19 +57,47 @@ const BUILTIN_KINDS = ["shell", "container_skills", "web_search", "sandbox_execu
 const CONSUMED_TOOLS = (pkg.cinatra?.consumes ?? []).map((c) => c.primitive);
 const LLM_BRIDGE = "/api/llm-bridge";
 
-// Every model step of the flow, at any depth: an ApiNode whose url ends at the model bridge.
-const modelSteps = (node, out = []) => {
-  if (Array.isArray(node)) for (const x of node) modelSteps(x, out);
-  else if (node && typeof node === "object") {
-    if (node.component_type === "ApiNode" && String(node.url ?? "").endsWith(LLM_BRIDGE)) out.push(node);
-    for (const x of Object.values(node)) modelSteps(x, out);
+// Every model step of a flow, at any depth: a NODE of the flow (an entry of its `nodes`, resolved in the
+// flow's referenced components) that is an ApiNode whose url ends at the model bridge. A sub-flow among
+// the nodes is entered in the same way. A component that no flow lists as a node is not a step.
+const modelStepsOf = (flow, scope = {}, out = [], seen = new Set()) => {
+  const own = { ...scope, ...(flow.$referenced_components ?? {}) };
+  for (const entry of flow.nodes ?? []) {
+    const component = entry?.$component_ref === undefined ? entry : own[entry.$component_ref];
+    assert.ok(component, `the flow lists a node that no component defines: ${JSON.stringify(entry)}`);
+    if (component.component_type === "Flow") {
+      if (!seen.has(component)) modelStepsOf(component, own, out, seen.add(component));
+    } else if (component.component_type === "ApiNode" && String(component.url ?? "").endsWith(LLM_BRIDGE)) out.push(component);
   }
   return out;
 };
+const modelSteps = (flow) => modelStepsOf(flow);
+const TABLE_IDS = Object.keys(EXPECTED_TOOLS).sort();
 
 test("every model step has an entry in the expected table, and the table holds no step the flow lacks", () => {
   const found = modelSteps(oas).map((s) => s.id).sort();
-  assert.deepEqual(found, Object.keys(EXPECTED_TOOLS).sort());
+  assert.deepEqual(found, TABLE_IDS);
+});
+
+test("a step counts only when a flow lists it as a node: a copy of the flow without the step in its nodes no longer matches the table, and a step inside a sub-flow is found", () => {
+  const without = structuredClone(oas);
+  without.nodes = without.nodes.filter((n) => n.$component_ref !== "call_bridge");
+  assert.ok(without.$referenced_components.call_bridge, "the step stays among the referenced components");
+  assert.deepEqual(modelSteps(without), [], "a component that no flow lists is not a step");
+  assert.notDeepEqual(modelSteps(without).map((s) => s.id).sort(), TABLE_IDS);
+
+  const nested = structuredClone(oas);
+  const step = nested.$referenced_components.call_bridge;
+  nested.nodes = nested.nodes.filter((n) => n.$component_ref !== "call_bridge");
+  delete nested.$referenced_components.call_bridge;
+  nested.nodes.push({ $component_ref: "inner" });
+  nested.$referenced_components.inner = {
+    component_type: "Flow",
+    id: "inner",
+    nodes: [{ $component_ref: "call_bridge" }],
+    $referenced_components: { call_bridge: step },
+  };
+  assert.deepEqual(modelSteps(nested).map((s) => s.id), ["call_bridge"]);
 });
 
 test("every model step declares its tool list, the list is well formed and equals its table entry exactly, and each name is a built-in kind or a consumed tool", () => {
