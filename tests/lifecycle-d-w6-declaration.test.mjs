@@ -91,6 +91,7 @@ test("6b — the text base is a required artifact dependency", () => {
   const edge = artifactDependencies.find((d) => d.packageName === TEXT);
   assert.ok(edge, "no artifact dependency on " + TEXT);
   assert.equal(edge.requirement, "required");
+  assert.equal(edge.edgeType, "runtime");
 });
 
 test("6b — the manifest no longer claims a gate the flow lacks", () => {
