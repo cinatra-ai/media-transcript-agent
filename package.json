@@ -10,6 +10,13 @@
   "cinatra": {
     "apiVersion": "cinatra.ai/v1",
     "kind": "agent",
+    "sdkAbiRange": "^2",
+    "llmRequirements": [
+      {
+        "preferredProvider": "gemini",
+        "capabilityRequired": "media_input"
+      }
+    ],
     "displayName": "Media Transcript Agent",
     "dependencies": [
       {
